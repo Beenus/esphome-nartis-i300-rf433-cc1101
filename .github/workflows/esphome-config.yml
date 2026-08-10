@@ -1,0 +1,24 @@
+name: ESPHome config validation
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tested ESPHome version
+        run: pip install "esphome==2026.7.4"
+
+      - name: Prepare example secrets
+        run: cp examples/secrets.example.yaml examples/secrets.yaml
+
+      - name: Validate example configuration
+        run: esphome config examples/nartis_i300_esp32c3.yaml

@@ -1,0 +1,29 @@
+# ESPHome / PlatformIO build state
+.esphome/
+.pioenvs/
+.piolibdeps/
+.platformio/
+build/
+
+# Secrets and local overrides
+secrets.yaml
+*.local.yaml
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs / captures
+*.log
+*.pcap
+*.pcapng

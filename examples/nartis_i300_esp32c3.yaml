@@ -1,0 +1,203 @@
+esphome:
+  name: nartis-i300-rf433
+  friendly_name: NARTIS I300 RF433
+
+esp32:
+  board: esp32-c3-devkitc-02
+  framework:
+    type: esp-idf
+
+# Компоненты автоматически загружаются из GitHub.
+external_components:
+  - source: github://Beenus/esphome-nartis-i300-rf433-cc1101@main
+    components:
+      - cc1101
+      - uart_nartis_cc1101
+      - dlms_cosem
+
+spi:
+  clk_pin: GPIO4
+  miso_pin: GPIO5
+  mosi_pin: GPIO6
+
+cc1101:
+  id: nartis_radio
+  cs_pin: GPIO7
+  gdo0_pin: GPIO2
+
+  modulation_type: GFSK
+  symbol_rate: 1200
+  fsk_deviation: 4kHz
+  filter_bandwidth: 58kHz
+  output_power: 11
+
+  sync_mode: 16/16
+  sync1: 0x19
+  sync0: 0xCF
+  num_preamble: 4
+
+  manchester: false
+  packet_mode: true
+  packet_length: 0
+  crc_enable: false
+  whitening: false
+
+uart_nartis_cc1101:
+  id: nartis_rf_uart
+  cc1101_id: nartis_radio
+  address: !secret nartis_meter_address
+  request_gap: 100ms
+  rx_timeout: 2000ms
+  retries: 2
+
+logger:
+  # DEBUG is recommended for normal testing. VERY_VERBOSE is useful only for
+  # short diagnostic captures because it can affect timing/performance.
+  level: DEBUG
+  logs:
+    cc1101: INFO
+    uart_nartis_cc1101: INFO
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+dlms_cosem:
+  id: nartis_dlms
+  uart_id: nartis_rf_uart
+  client_address: 32
+  server_address: 1
+  auth: true
+  password: !secret nartis_read_password
+
+  # Must outlive the bridge's worst-case RF retry sequence.
+  receive_timeout: 10000ms
+  delay_between_requests: 50ms
+  update_interval: 60s
+
+text_sensor:
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Serial Number"
+    obis_code: 0.0.96.1.0.255
+    entity_category: diagnostic
+
+sensor:
+  # Keep the generic sensor component linked explicitly; harmless/internal.
+  - platform: template
+    id: dlms_sensor_component_anchor
+    internal: true
+    update_interval: never
+
+  # Total active power. This OBIS is also included in each short RR session.
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Active Power"
+    obis_code: 1.0.1.7.0.255
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+
+  # Imported cumulative active energy A+.
+  # If a later read fails, the component intentionally does not publish NaN for
+  # this OBIS, so Home Assistant keeps the last successfully published kWh.
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Active Energy"
+    obis_code: 1.0.1.8.0.255
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    filters:
+      - multiply: 0.001
+
+  # L1
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Voltage L1"
+    obis_code: 1.0.32.7.0.255
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Current L1"
+    obis_code: 1.0.31.7.0.255
+    unit_of_measurement: A
+    accuracy_decimals: 2
+    device_class: current
+    state_class: measurement
+
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Active Power L1"
+    obis_code: 1.0.21.7.0.255
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+
+  # L2
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Voltage L2"
+    obis_code: 1.0.52.7.0.255
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Current L2"
+    obis_code: 1.0.51.7.0.255
+    unit_of_measurement: A
+    accuracy_decimals: 2
+    device_class: current
+    state_class: measurement
+
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Active Power L2"
+    obis_code: 1.0.41.7.0.255
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+
+  # L3
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Voltage L3"
+    obis_code: 1.0.72.7.0.255
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Current L3"
+    obis_code: 1.0.71.7.0.255
+    unit_of_measurement: A
+    accuracy_decimals: 2
+    device_class: current
+    state_class: measurement
+
+  - platform: dlms_cosem
+    dlms_cosem_id: nartis_dlms
+    name: "NARTIS Active Power L3"
+    obis_code: 1.0.61.7.0.255
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
